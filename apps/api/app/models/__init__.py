@@ -1,8 +1,25 @@
 from app.models.base import Base
 from app.models.user import User
 from app.models.organization import Organization
-from app.models.membership import Membership
+from app.models.membership import Membership, Role
 from app.models.audit_log import AuditLog
+from app.models.dataset import Dataset, DatasetColumn, DatasetProfile, DatasetStatus
+from app.models.business import DimCustomer, DimProduct, DimRegion, FactSales, FactReturns
 
-__all__ = ["Base", "User", "Organization", "Membership", "AuditLog"]
-
+__all__ = [
+    "Base",
+    "User",
+    "Organization",
+    "Membership",
+    "Role",
+    "AuditLog",
+    "Dataset",
+    "DatasetColumn",
+    "DatasetProfile",
+    "DatasetStatus",
+    "DimCustomer",
+    "DimProduct",
+    "DimRegion",
+    "FactSales",
+    "FactReturns",
+]
