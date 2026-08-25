@@ -6,6 +6,8 @@ from app.models.audit_log import AuditLog
 from app.models.dataset import Dataset, DatasetColumn, DatasetProfile, DatasetStatus
 from app.models.business import DimCustomer, DimProduct, DimRegion, FactSales, FactReturns
 from app.models.intelligence import MetricDefinition, Anomaly, AnomalySeverity, Forecast, Incident, IncidentStatus
+from app.models.decision import Recommendation, Decision, DecisionStatus, OutcomeMeasurement
+from app.models.simulation import SimulationRun, ScenarioType
 
 __all__ = [
     "Base",
@@ -29,4 +31,10 @@ __all__ = [
     "Forecast",
     "Incident",
     "IncidentStatus",
+    "Recommendation",
+    "Decision",
+    "DecisionStatus",
+    "OutcomeMeasurement",
+    "SimulationRun",
+    "ScenarioType",
 ]

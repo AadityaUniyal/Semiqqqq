@@ -1,12 +1,18 @@
 from fastapi import APIRouter
 from app.api.v1.endpoints import (
+    admin,
+    ai,
     analytics,
+    audit,
     auth,
     datasets,
+    decisions,
     health,
+    incidents,
     members,
     organizations,
     predictions,
+    simulations,
 )
 
 api_router = APIRouter()
@@ -17,3 +23,9 @@ api_router.include_router(members.router)
 api_router.include_router(datasets.router)
 api_router.include_router(analytics.router)
 api_router.include_router(predictions.router)
+api_router.include_router(incidents.router)
+api_router.include_router(ai.router)
+api_router.include_router(decisions.router)
+api_router.include_router(simulations.router)
+api_router.include_router(audit.router)
+api_router.include_router(admin.router)
