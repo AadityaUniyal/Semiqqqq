@@ -2,5 +2,7 @@ from app.models.base import Base
 from app.models.user import User
 from app.models.organization import Organization
 from app.models.membership import Membership
+from app.models.audit_log import AuditLog
 
-__all__ = ["Base", "User", "Organization", "Membership"]
+__all__ = ["Base", "User", "Organization", "Membership", "AuditLog"]
+
