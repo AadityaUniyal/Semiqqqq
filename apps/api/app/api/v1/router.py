@@ -7,9 +7,13 @@ from app.api.v1.endpoints import (
     auth,
     datasets,
     decisions,
+    events,
     health,
     incidents,
+    jobs,
+    lineage,
     members,
+    metrics,
     organizations,
     predictions,
     simulations,
@@ -17,10 +21,14 @@ from app.api.v1.endpoints import (
 
 api_router = APIRouter()
 api_router.include_router(health.router, tags=["health"])
+api_router.include_router(events.router)
 api_router.include_router(auth.router)
 api_router.include_router(organizations.router)
 api_router.include_router(members.router)
 api_router.include_router(datasets.router)
+api_router.include_router(metrics.router)
+api_router.include_router(lineage.router)
+api_router.include_router(jobs.router)
 api_router.include_router(analytics.router)
 api_router.include_router(predictions.router)
 api_router.include_router(incidents.router)

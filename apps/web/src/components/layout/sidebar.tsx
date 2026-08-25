@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { 
   Shield, Brain, Target, Database, 
-  LineChart, Zap, CheckSquare, ScrollText, Menu
+  LineChart, Zap, CheckSquare, ScrollText, Menu, Settings, ShieldAlert
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -19,6 +19,8 @@ const navItems = [
   { name: 'Simulations', href: '/app/simulations', icon: Zap },
   { name: 'Decisions', href: '/app/decisions', icon: CheckSquare },
   { name: 'Audit', href: '/app/audit', icon: ScrollText },
+  { name: 'Settings', href: '/app/settings', icon: Settings },
+  { name: 'Admin', href: '/admin', icon: ShieldAlert },
 ];
 
 export function Sidebar() {

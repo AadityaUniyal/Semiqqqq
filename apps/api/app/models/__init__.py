@@ -8,6 +8,8 @@ from app.models.business import DimCustomer, DimProduct, DimRegion, FactSales, F
 from app.models.intelligence import MetricDefinition, Anomaly, AnomalySeverity, Forecast, Incident, IncidentStatus
 from app.models.decision import Recommendation, Decision, DecisionStatus, OutcomeMeasurement
 from app.models.simulation import SimulationRun, ScenarioType
+from app.models.jobs import Job, JobStatus, JobType
+from app.models.lineage import LineageNode, LineageEdge
 
 __all__ = [
     "Base",
@@ -37,4 +39,9 @@ __all__ = [
     "OutcomeMeasurement",
     "SimulationRun",
     "ScenarioType",
+    "Job",
+    "JobStatus",
+    "JobType",
+    "LineageNode",
+    "LineageEdge",
 ]

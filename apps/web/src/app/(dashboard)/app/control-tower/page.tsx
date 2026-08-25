@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Shield, Sparkles, AlertCircle, ArrowUpRight, TrendingUp, TrendingDown, ArrowRight, HelpCircle, CheckCircle2, X } from 'lucide-react';
 import { MetricCard } from '@/components/ui/metric-card';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { BusinessTopologyViewer } from '@/components/3d/business-topology';
 import Link from 'next/link';
 
 export default function ControlTowerPage() {
@@ -108,6 +109,9 @@ export default function ControlTowerPage() {
           </button>
         </div>
       </div>
+
+      {/* Interactive Business Topology Graph */}
+      <BusinessTopologyViewer />
 
       {/* Main Grid: Live Incidents & Health Decomposition */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
