@@ -1,0 +1,1518 @@
+
+
+============================================================
+MASTER ARCHITECTURE + FLOW DIAGRAM PACK
+============================================================
+
+IMPORTANT:
+These diagrams are the canonical visual maps for implementation.
+When a coding agent implements a feature, it should identify which
+diagram(s) the feature belongs to and preserve the boundaries shown here.
+
+DIAGRAM 01 — COMPLETE SYSTEM ARCHITECTURE
+=========================================
+
+                         ┌─────────────────────────┐
+                         │       INTERNET          │
+                         └────────────┬────────────┘
+                                      │ HTTPS
+                                      ▼
+                         ┌─────────────────────────┐
+                         │ CDN / Reverse Proxy /    │
+                         │ Security Headers / WAF   │
+                         └────────────┬────────────┘
+                                      │
+                    ┌─────────────────┴─────────────────┐
+                    │                                   │
+                    ▼                                   ▼
+          ┌───────────────────┐              ┌───────────────────┐
+          │ Next.js Web App   │              │ Public Health/API │
+          │ Dashboard / 3D UI │              │ status endpoints  │
+          └─────────┬─────────┘              └───────────────────┘
+                    │ HTTPS / JSON / SSE
+                    ▼
+          ┌───────────────────────────────┐
+          │         FastAPI API           │
+          │                               │
+          │ Auth • RBAC • Tenant Context  │
+          │ Analytics • AI • Incidents    │
+          │ Data • Decisions • Audit      │
+          └───────┬───────────┬───────────┘
+                  │           │
+          ┌───────┘           └──────────────┐
+          ▼                                  ▼
+┌────────────────────┐              ┌─────────────────────┐
+│ PostgreSQL / Neon  │              │ Redis               │
+│                    │              │                     │
+│ Users              │              │ Queue               │
+│ Organizations      │              │ Cache               │
+│ Datasets           │              │ Rate limits         │
+│ Facts/Dimensions   │              │ Job state           │
+│ Metrics            │              │ Realtime events     │
+│ Incidents          │              └──────────┬──────────┘
+│ Decisions          │                         │
+│ Audit              │                         ▼
+└──────────┬─────────┘              ┌─────────────────────┐
+           │                        │ Background Workers  │
+           │                        │                     │
+           │                        │ ETL / ML / AI jobs  │
+           │                        │ Reports / Replay    │
+           │                        └──────┬──────────────┘
+           │                               │
+           │                    ┌──────────┴──────────┐
+           │                    ▼                     ▼
+           │          ┌─────────────────┐   ┌─────────────────┐
+           │          │ Analytics / ML  │   │ Ollama / LLM    │
+           │          │                  │   │                 │
+           │          │ SQL              │   │ Planner         │
+           │          │ Statistics      │   │ Tool calling    │
+           │          │ Anomaly          │   │ Critic          │
+           │          │ Forecast         │   │ Explanation     │
+           │          └─────────────────┘   └─────────────────┘
+           │
+           ▼
+┌─────────────────────────┐
+│ Object Storage / S3     │
+│ raw uploads             │
+│ exports                 │
+│ artifacts               │
+│ model files             │
+└─────────────────────────┘
+
+
+DIAGRAM 02 — LOCAL DEVELOPMENT ARCHITECTURE
+============================================
+
+                 YOUR COMPUTER
+┌─────────────────────────────────────────────────────────┐
+│                                                         │
+│  Browser                                                │
+│     │                                                   │
+│     ▼                                                   │
+│  Next.js :3000                                         │
+│     │                                                   │
+│     ▼                                                   │
+│  FastAPI :8000                                         │
+│     │            │              │                       │
+│     │            │              │                       │
+│     ▼            ▼              ▼                       │
+│  Neon DB     Redis :6379     Ollama :11434             │
+│     │            │              │                       │
+│     │            ▼              ▼                       │
+│     │         Workers       Local LLM                  │
+│     │                                                   │
+│     └───────────────────────────────────────────────┐   │
+│                                                     │   │
+│                  Docker                             │   │
+│      optional during normal development             │   │
+│      strongly recommended for reproducibility,      │   │
+│      CI, staging and production                     │   │
+└─────────────────────────────────────────────────────┼───┘
+                                                      │
+                                                      ▼
+                                              GitHub / CI/CD
+
+
+DIAGRAM 03 — PRODUCTION DEPLOYMENT
+==================================
+
+                    USERS
+                      │
+                      ▼
+               DNS / CDN / HTTPS
+                      │
+                      ▼
+                Load Balancer
+                      │
+          ┌───────────┴───────────┐
+          ▼                       ▼
+     Next.js Web              FastAPI API
+                                  │
+                   ┌──────────────┼──────────────┐
+                   │              │              │
+                   ▼              ▼              ▼
+                 Neon           Redis            S3
+              PostgreSQL        Queue          Objects
+                   │              │
+                   │              ▼
+                   │          Worker Fleet
+                   │              │
+                   │       ┌──────┼──────┐
+                   │       ▼      ▼      ▼
+                   │      ETL     ML     AI
+                   │                     │
+                   │                     ▼
+                   │                   Ollama
+                   │                  / LLM host
+                   │
+                   └──────────────┬───────────────
+                                  ▼
+                            Audit / Metrics
+                                  │
+                                  ▼
+                              CloudWatch
+
+
+DIAGRAM 04 — USER JOURNEY / PRODUCT EXPERIENCE
+==============================================
+
+LANDING PAGE
+     │
+     ▼
+REGISTER
+     │
+     ▼
+EMAIL VERIFICATION
+     │
+     ▼
+LOGIN
+     │
+     ▼
+CREATE / JOIN ORGANIZATION
+     │
+     ▼
+ONBOARDING
+     │
+     ├───────────────┐
+     ▼               ▼
+DEMO DATA        UPLOAD DATA
+     │               │
+     │               ▼
+     │          VALIDATE FILE
+     │               │
+     │               ▼
+     │          DATA PROFILING
+     │               │
+     │               ▼
+     └────────► DATA QUALITY
+                     │
+                     ▼
+               CONTROL TOWER
+                     │
+        ┌────────────┼────────────┐
+        ▼            ▼            ▼
+   AI ANALYST    INCIDENTS    DATA EXPLORER
+        │            │            │
+        ▼            ▼            ▼
+     ANALYZE      INVESTIGATE   EXPLORE
+        │            │            │
+        └──────┬─────┴────────────┘
+               ▼
+        RECOMMENDATION
+               │
+               ▼
+        DECISION CENTER
+               │
+        HUMAN APPROVAL
+               │
+               ▼
+         SIMULATED ACTION
+               │
+               ▼
+         OUTCOME MEASURE
+               │
+               ▼
+          DECISION JOURNAL
+               │
+               ▼
+          LEARNING / EVALUATION
+
+
+DIAGRAM 05 — LOGIN + SECURITY FLOW
+==================================
+
+Browser
+  │
+  │ POST /auth/login
+  ▼
+HTTPS
+  │
+  ▼
+FastAPI
+  │
+  ├── Validate request schema
+  │
+  ├── Rate-limit login
+  │
+  ├── Locate account
+  │
+  ├── Verify password hash
+  │
+  ├── Check account state
+  │
+  ├── MFA challenge if enabled
+  │
+  ├── Create authenticated session
+  │
+  ├── Rotate refresh-token family
+  │
+  └── Write audit event
+  │
+  ▼
+Secure session
+  │
+  ▼
+Browser
+  │
+  ▼
+GET /auth/me
+  │
+  ▼
+Authenticated user context
+
+
+DIAGRAM 06 — EVERY PROTECTED API REQUEST
+========================================
+
+Browser
+  │
+  ▼
+HTTPS Request
+  │
+  ▼
+FastAPI Middleware
+  │
+  ├── Request ID
+  ├── Rate limit
+  ├── Authentication
+  └── Security headers
+  │
+  ▼
+Identity
+  │
+  ▼
+Membership Lookup
+  │
+  ▼
+RBAC / Permission Check
+  │
+  ▼
+Object-Level Authorization
+  │
+  ▼
+Tenant Context
+  │
+  ▼
+PostgreSQL RLS
+  │
+  ▼
+Parameterized SQL
+  │
+  ▼
+Database
+  │
+  ▼
+Response Schema Validation
+  │
+  ▼
+JSON Response
+  │
+  ▼
+Frontend
+
+
+DIAGRAM 07 — DATA INGESTION PIPELINE
+=====================================
+
+CSV / XLSX / Parquet / Connector
+             │
+             ▼
+      Secure Upload
+             │
+             ▼
+      Object Storage
+             │
+             ▼
+       Ingestion Job
+             │
+             ▼
+       File Validation
+             │
+       ┌─────┴─────┐
+       ▼           ▼
+    Reject       Continue
+                   │
+                   ▼
+             Schema Inference
+                   │
+                   ▼
+              PII Scan
+                   │
+                   ▼
+             Data Profiling
+                   │
+                   ▼
+             Quality Checks
+                   │
+       ┌───────────┼────────────┐
+       ▼           ▼            ▼
+ Missingness   Duplicates    Invalid Types
+       │           │            │
+       └───────────┴────────────┘
+                   │
+                   ▼
+                Staging
+                   │
+                   ▼
+             Transformation
+                   │
+                   ▼
+          Canonical Data Model
+                   │
+                   ▼
+           Metrics / Semantic Layer
+                   │
+                   ▼
+             Analytics Ready
+
+
+DIAGRAM 08 — SEMANTIC METRICS LAYER
+====================================
+
+             Raw Data
+                │
+                ▼
+       Canonical Data Model
+                │
+       ┌────────┴────────┐
+       ▼                 ▼
+ Dimensions            Facts
+ date/customer/...     sales/orders/...
+       │                 │
+       └────────┬────────┘
+                ▼
+          Metric Definitions
+                │
+     ┌──────────┼───────────┐
+     ▼          ▼           ▼
+   Revenue    Orders      Conversion
+     │          │           │
+     └──────────┼───────────┘
+                ▼
+        Approved Analytics
+                │
+                ▼
+           AI Tool Layer
+                │
+                ▼
+        Natural-language Q&A
+
+
+DIAGRAM 09 — AI ANALYST FLOW
+============================
+
+User:
+“Why did revenue fall last week?”
+                │
+                ▼
+          Intent Detection
+                │
+                ▼
+        Schema / Metric Context
+                │
+                ▼
+         Analytical Planner
+                │
+                ▼
+           Tool Selection
+                │
+       ┌────────┼──────────┐
+       ▼        ▼          ▼
+      SQL    Statistics   ML/Forecast
+       │        │          │
+       └────────┼──────────┘
+                ▼
+          Evidence Store
+                │
+                ▼
+             Critic
+                │
+        ┌───────┴────────┐
+        ▼                ▼
+      Reject            Accept
+        │                │
+        ▼                ▼
+    Re-plan          Explanation
+                         │
+                         ▼
+               Evidence + Confidence
+                         │
+                         ▼
+                    User Interface
+                         │
+                         ▼
+                    User Feedback
+                         │
+                         ▼
+                  AI Evaluation Set
+
+
+DIAGRAM 10 — SAFE AI-TO-SQL FLOW
+================================
+
+Natural-language question
+          │
+          ▼
+Metric / schema retrieval
+          │
+          ▼
+LLM generates candidate SQL
+          │
+          ▼
+SQL parser
+          │
+          ├── forbidden statement? ──► REJECT
+          │
+          ├── unauthorized table? ──► REJECT
+          │
+          ├── missing tenant scope? ─► REJECT
+          │
+          ├── excessive cost? ──────► REJECT
+          │
+          ▼
+Read-only DB role
+          │
+          ▼
+Parameterized execution
+          │
+          ▼
+Result validation
+          │
+          ▼
+Numerical validation
+          │
+          ▼
+Evidence
+          │
+          ▼
+LLM explanation
+
+
+DIAGRAM 11 — ANOMALY → ROOT CAUSE → DECISION
+=============================================
+
+Normal business
+      │
+      ▼
+Metric monitoring
+      │
+      ▼
+Baseline comparison
+      │
+      ▼
+Anomaly detected
+      │
+      ▼
+Incident created
+      │
+      ▼
+Severity calculation
+      │
+      ▼
+Investigation
+      │
+      ├── Segment analysis
+      ├── Time analysis
+      ├── Product analysis
+      ├── Region analysis
+      ├── Data-quality checks
+      ├── Correlation checks
+      └── Statistical tests
+      │
+      ▼
+Candidate causes
+      │
+      ▼
+Contribution ranking
+      │
+      ▼
+AI Critic
+      │
+      ▼
+Root-cause explanation
+      │
+      ▼
+Recommendation
+      │
+      ▼
+Human approval
+      │
+      ▼
+Action
+      │
+      ▼
+Outcome measurement
+      │
+      ▼
+Incident resolution
+
+
+DIAGRAM 12 — DATA INCIDENT VS BUSINESS INCIDENT
+================================================
+
+              KPI changes sharply
+                     │
+                     ▼
+              Anomaly detector
+                     │
+                     ▼
+              Investigation
+                     │
+          ┌──────────┴──────────┐
+          ▼                     ▼
+  Business signals changed   Data signals changed
+          │                     │
+          ▼                     ▼
+   Business incident       Data incident
+          │                     │
+          ▼                     ▼
+Forecast / recommendation  Data remediation
+          │                     │
+          └──────────┬──────────┘
+                     ▼
+                Re-evaluate KPI
+
+
+DIAGRAM 13 — REALTIME EVENT FLOW
+================================
+
+Worker / API
+    │
+    ▼
+Event created
+    │
+    ▼
+Redis event channel
+    │
+    ▼
+Realtime gateway
+    │
+    ▼
+SSE / WebSocket
+    │
+    ▼
+Browser
+    │
+    ▼
+Control Tower state update
+    │
+    ▼
+Chart / Incident / Notification
+
+
+DIAGRAM 14 — BACKGROUND JOB FLOW
+================================
+
+API request
+    │
+    ▼
+Create Job Record
+    │
+    ▼
+Queue
+    │
+    ▼
+Worker Claims Job
+    │
+    ▼
+RUNNING
+    │
+    ├── progress events
+    │
+    ├── retry on safe transient failure
+    │
+    └── timeout protection
+    │
+    ▼
+SUCCEEDED / FAILED / CANCELLED
+    │
+    ▼
+Audit + metrics
+    │
+    ▼
+Realtime update
+
+
+DIAGRAM 15 — MULTI-TENANT ISOLATION
+====================================
+
+                    Request
+                       │
+                       ▼
+                  User Identity
+                       │
+                       ▼
+                 Organization
+                    Membership
+                       │
+                       ▼
+                 Permission
+                       │
+                       ▼
+                 Tenant Context
+                       │
+             ┌─────────┴─────────┐
+             ▼                   ▼
+       Application Check      DB RLS
+             │                   │
+             └─────────┬─────────┘
+                       ▼
+                  Tenant Data
+
+Tenant A
+  │
+  ├── Users
+  ├── Datasets
+  ├── Incidents
+  └── Decisions
+
+Tenant B
+  │
+  ├── Users
+  ├── Datasets
+  ├── Incidents
+  └── Decisions
+
+A request from Tenant A must never retrieve Tenant B data.
+
+
+DIAGRAM 16 — FILE UPLOAD SECURITY
+=================================
+
+User File
+   │
+   ▼
+Size Limit
+   │
+   ▼
+MIME / Magic-byte validation
+   │
+   ▼
+Filename normalization
+   │
+   ▼
+Malware / safety scan where available
+   │
+   ▼
+Sandboxed parser
+   │
+   ▼
+Schema inference
+   │
+   ▼
+PII detection
+   │
+   ▼
+Quality scan
+   │
+   ▼
+Staging
+   │
+   ▼
+Canonical data
+
+
+DIAGRAM 17 — DECISION JOURNAL / CLOSED LOOP
+============================================
+
+AI Recommendation
+        │
+        ▼
+Expected Impact
+        │
+        ▼
+Risk Assessment
+        │
+        ▼
+Human Decision
+   ┌────┴─────┐
+   ▼          ▼
+Approve     Reject
+   │          │
+   ▼          ▼
+Action      Reason stored
+   │
+   ▼
+Actual Outcome
+   │
+   ▼
+Compare:
+Predicted vs Actual
+   │
+   ▼
+Decision Journal
+   │
+   ▼
+AI Evaluation
+   │
+   ▼
+Improved future decisions
+
+
+DIAGRAM 18 — SIMULATION LAB
+===========================
+
+Historical / Synthetic Data
+          │
+          ▼
+      Baseline
+          │
+          ▼
+   Hidden Scenario
+          │
+          ▼
+   Event Injection
+          │
+          ▼
+     Replay Engine
+          │
+          ▼
+    SentinelIQ reacts
+          │
+          ├── Detection
+          ├── Investigation
+          ├── Root Cause
+          ├── Recommendation
+          └── Decision
+          │
+          ▼
+    Simulated Outcome
+          │
+          ▼
+Compare against hidden ground truth
+          │
+          ▼
+AI / ML Evaluation
+
+
+DIAGRAM 19 — AI EVALUATION LAB
+==============================
+
+Benchmark Question
+       │
+       ▼
+AI Agent
+       │
+       ├── generated SQL
+       ├── tool calls
+       ├── result
+       └── final answer
+       │
+       ▼
+Ground Truth
+       │
+       ├── SQL correctness
+       ├── numerical correctness
+       ├── root-cause correctness
+       ├── unsupported claims
+       ├── confidence calibration
+       └── latency
+       │
+       ▼
+Evaluation Score
+       │
+       ▼
+Regression Dashboard
+
+
+DIAGRAM 20 — ADMIN / OBSERVABILITY
+==================================
+
+                    ADMIN
+                      │
+          ┌───────────┼────────────┐
+          ▼           ▼            ▼
+       System       Security      AI
+       Health       Events       Health
+          │           │            │
+          ▼           ▼            ▼
+       API           Auth        Model
+       latency       failures    latency
+       errors        access      tool errors
+       queue         changes      evaluations
+       workers       anomalies    confidence
+          │           │            │
+          └───────────┼────────────┘
+                      ▼
+                Audit / Alerts
+
+
+DIAGRAM 21 — CYBERSECURITY DEFENSE LAYERS
+==========================================
+
+             INTERNET
+                │
+                ▼
+        HTTPS / TLS / CDN
+                │
+                ▼
+       Security Headers / WAF
+                │
+                ▼
+        Rate Limiting / Abuse
+                │
+                ▼
+        Authentication Layer
+                │
+                ▼
+        RBAC / Object AuthZ
+                │
+                ▼
+        Tenant Isolation / RLS
+                │
+                ▼
+       Input Validation / Zod
+                │
+                ▼
+       Parameterized DB Access
+                │
+                ▼
+         Read-only AI SQL
+                │
+                ▼
+        Secrets Management
+                │
+                ▼
+       Audit + Monitoring
+                │
+                ▼
+       Backup / Recovery
+
+
+DIAGRAM 22 — DEV → STAGING → PRODUCTION
+========================================
+
+Developer
+   │
+   ▼
+Git Branch
+   │
+   ▼
+Pull Request
+   │
+   ├── lint
+   ├── type check
+   ├── unit tests
+   ├── integration tests
+   ├── security tests
+   ├── dependency scan
+   └── container scan
+   │
+   ▼
+Merge
+   │
+   ▼
+CI Build
+   │
+   ▼
+Container Image
+   │
+   ▼
+STAGING
+   │
+   ├── smoke tests
+   ├── E2E
+   └── security checks
+   │
+   ▼
+Approval
+   │
+   ▼
+PRODUCTION
+   │
+   ├── monitoring
+   ├── alerts
+   ├── rollback
+   └── audit
+
+
+DIAGRAM 23 — COMPLETE GOLDEN PATH
+=================================
+
+USER
+ │
+ ▼
+LANDING
+ │
+ ▼
+REGISTER
+ │
+ ▼
+VERIFY
+ │
+ ▼
+LOGIN
+ │
+ ▼
+ORGANIZATION
+ │
+ ▼
+DATA SOURCE
+ │
+ ▼
+INGESTION
+ │
+ ▼
+QUALITY
+ │
+ ▼
+SEMANTIC MODEL
+ │
+ ▼
+CONTROL TOWER
+ │
+ ├──────────────► AI ANALYST
+ │                     │
+ │                     ▼
+ │                  EVIDENCE
+ │
+ ├──────────────► ANOMALY
+ │                     │
+ │                     ▼
+ │                 INCIDENT
+ │                     │
+ │                     ▼
+ │                INVESTIGATION
+ │                     │
+ │                     ▼
+ │                 ROOT CAUSE
+ │                     │
+ │                     ▼
+ │               RECOMMENDATION
+ │                     │
+ ▼                     ▼
+SIMULATION        DECISION CENTER
+ │                     │
+ └──────────────┬──────┘
+                ▼
+          HUMAN APPROVAL
+                │
+                ▼
+          ACTION / SIMULATION
+                │
+                ▼
+          OUTCOME MEASUREMENT
+                │
+                ▼
+          DECISION JOURNAL
+                │
+                ▼
+          AI EVALUATION
+                │
+                ▼
+          BETTER SYSTEM
+
+
+DIAGRAM 24 — FEATURE DEPENDENCY MAP
+===================================
+
+AUTH
+ │
+ └──► ORGANIZATIONS
+         │
+         └──► TENANCY / RLS
+                  │
+                  ├──► DATASETS
+                  │      │
+                  │      └──► DATA QUALITY
+                  │               │
+                  │               └──► SEMANTIC METRICS
+                  │                        │
+                  │                        ├──► ANALYTICS
+                  │                        ├──► ANOMALY
+                  │                        ├──► FORECAST
+                  │                        └──► AI ANALYST
+                  │                                  │
+                  │                                  └──► INCIDENT
+                  │                                           │
+                  │                                           └──► INVESTIGATION
+                  │                                                    │
+                  │                                                    └──► RECOMMENDATION
+                  │                                                             │
+                  │                                                             └──► DECISION
+                  │                                                                      │
+                  │                                                                      └──► ACTION
+                  │                                                                               │
+                  │                                                                               └──► OUTCOME
+                  │
+                  ├──► AUDIT
+                  ├──► NOTIFICATIONS
+                  ├──► SIMULATIONS
+                  └──► ADMIN / OBSERVABILITY
+
+
+DIAGRAM 25 — WHAT THE HR/INTERVIEWER SEES
+==========================================
+
+                OPEN WEBSITE
+                     │
+                     ▼
+             Beautiful Control Tower
+                     │
+                     ▼
+       “Revenue dropped 12.4% today”
+                     │
+                     ▼
+                 WHY?
+                     │
+                     ▼
+        AI investigates automatically
+                     │
+          ┌──────────┼──────────┐
+          ▼          ▼          ▼
+       Region     Product      Data
+       impact      impact     quality
+          │          │          │
+          └──────────┼──────────┘
+                     ▼
+              Root Cause Found
+                     │
+                     ▼
+          Evidence + Confidence
+                     │
+                     ▼
+             Recommendation
+                     │
+                     ▼
+              Human Approval
+                     │
+                     ▼
+             Simulated Action
+                     │
+                     ▼
+              Outcome Improves
+                     │
+                     ▼
+             Decision Journal
+                     │
+                     ▼
+              Evaluation Score
+
+INTERVIEWER CONCLUSION:
+“This candidate didn't just build a dashboard.
+They built an end-to-end intelligent analytics system.”
+
+
+============================================================
+ADDITIONAL IMPROVEMENTS ADDED TO THE MASTER SPECIFICATION
+============================================================
+
+A. SEMANTIC METRICS LAYER
+--------------------------
+Create a first-class metrics system.
+
+Metric object:
+- metric_id
+- organization_id
+- name
+- display_name
+- description
+- formula
+- base_table
+- dimensions
+- filters
+- unit
+- aggregation
+- owner
+- version
+- status
+
+Examples:
+revenue
+net_revenue
+orders
+average_order_value
+customer_count
+return_rate
+conversion_rate
+revenue_at_risk
+
+AI must prefer approved metrics over inventing definitions.
+
+B. DATA LINEAGE GRAPH
+----------------------
+Track:
+source file
+ -> dataset version
+ -> staging table
+ -> canonical table
+ -> metric
+ -> dashboard
+ -> model
+ -> incident
+ -> recommendation
+
+Store lineage edges and expose them through the 2D/3D lineage viewer.
+
+C. AI EVALUATION LAB
+--------------------
+Create a dedicated evaluation interface.
+
+Benchmark categories:
+- business questions
+- SQL generation
+- aggregation correctness
+- anomaly explanation
+- root cause
+- forecasting
+- recommendation quality
+- refusal behavior
+- data-quality incident classification
+
+Run evaluations automatically after relevant AI/prompt/model changes.
+
+D. CONFIDENCE CALIBRATION
+-------------------------
+Every AI conclusion should have:
+- confidence
+- evidence count
+- evidence quality
+- alternative hypotheses
+- missing evidence
+- uncertainty explanation
+
+Never represent model confidence as statistical certainty unless mathematically justified.
+
+E. “WHY?” INTERACTION
+---------------------
+Every important KPI card should support:
+[WHY?]
+
+WHY opens:
+- contributors
+- comparison period
+- segment decomposition
+- relevant anomalies
+- data-quality status
+- evidence
+- AI explanation
+
+F. DATA INCIDENT / BUSINESS INCIDENT CLASSIFICATION
+----------------------------------------------------
+The incident engine must first determine whether a KPI change is:
+1. likely a business event
+2. likely a data-quality event
+3. mixed
+4. insufficient evidence
+
+G. DECISION JOURNAL
+-------------------
+Store predicted impact versus actual impact for every approved action.
+
+Use this to evaluate:
+- recommendation quality
+- impact estimation
+- confidence calibration
+- repeated failure patterns
+
+H. LIVE BUSINESS SIMULATOR
+---------------------------
+Make the demo deterministic and repeatable.
+
+Controls:
+START
+PAUSE
+RESUME
+RESET
+1x
+10x
+100x
+INJECT INCIDENT
+
+Hidden scenario:
+- known ground truth
+- hidden from AI
+- visible only in evaluation/admin mode
+
+I. BUSINESS IMPACT ENGINE
+--------------------------
+Translate technical anomalies into:
+- estimated revenue impact
+- affected customers
+- affected orders
+- affected regions
+- duration
+- risk
+- confidence
+
+J. EXPLAINABLE HEALTH SCORE
+---------------------------
+Never use a mysterious “AI score”.
+
+Health score should decompose into:
+Data health
+Revenue health
+Customer health
+Operations health
+Prediction health
+Incident health
+
+K. AI MEMORY BOUNDARIES
+------------------------
+Do not allow unrestricted conversational memory.
+
+Separate:
+- session context
+- organization business context
+- metric definitions
+- approved knowledge
+- audit history
+
+The AI must retrieve only authorized context.
+
+L. MODEL ROUTER
+---------------
+Create an abstraction:
+LLMProvider
+  ├── OllamaProvider
+  └── CloudProvider (future)
+
+The application should not depend directly on one model vendor.
+
+M. FEATURE FLAGS
+----------------
+Add feature flags for:
+- AI Analyst
+- automated investigation
+- simulations
+- connectors
+- advanced forecasting
+- realtime
+- experimental agents
+
+N. API CONTRACTS
+----------------
+Generate and maintain OpenAPI documentation from FastAPI.
+Frontend types should be derived/generated from API contracts where practical.
+
+O. OBSERVABILITY CORRELATION
+----------------------------
+Every major operation gets:
+request_id
+job_id
+ai_run_id
+incident_id
+organization_id
+user_id where appropriate
+
+This makes a single user action traceable across API, worker, database, AI and UI.
+
+P. COST / RESOURCE GOVERNOR
+---------------------------
+Even if the initial system is free:
+- per-user AI query budget
+- organization quota
+- max concurrent jobs
+- max dataset size
+- max simulation duration
+- max SQL execution time
+- max AI tool steps
+
+This prevents one user from exhausting the entire deployment.
+
+Q. GRACEFUL AI DEGRADATION
+--------------------------
+If Ollama is unavailable:
+- analytics still work
+- dashboards still work
+- anomaly detection still works
+- incidents still work
+- AI panel reports model unavailable
+- no core business data is lost
+
+The application must never make the LLM a single point of failure.
+
+R. ZERO-TRUST INTERNAL DESIGN
+-----------------------------
+Treat every service boundary as untrusted.
+
+Each request/job must establish:
+identity
+authorization
+tenant
+purpose
+allowed operation
+
+S. PRODUCTION DEPLOYMENT STRATEGY
+---------------------------------
+Docker remains part of the project.
+
+Local:
+- Next.js native or Docker
+- FastAPI native or Docker
+- Redis Docker
+- Ollama native
+- Neon cloud
+
+CI:
+- Docker build
+- tests
+- security scan
+
+Staging:
+- Dockerized application
+
+Production:
+- Dockerized API/workers
+- managed PostgreSQL/Neon
+- Redis
+- object storage
+- monitoring
+
+Do not introduce Kubernetes until there is a real operational need.
+
+T. SECURITY BASELINE UPDATE
+----------------------------
+Use OWASP Top 10:2025 as the current web application baseline.
+
+The 2025 categories are:
+A01 Broken Access Control
+A02 Security Misconfiguration
+A03 Software Supply Chain Failures
+A04 Cryptographic Failures
+A05 Injection
+A06 Insecure Design
+A07 Authentication Failures
+A08 Software or Data Integrity Failures
+A09 Security Logging and Alerting Failures
+A10 Mishandling of Exceptional Conditions
+
+For API-specific controls, use OWASP API Security Top 10:2023:
+API1 Broken Object Level Authorization
+API2 Broken Authentication
+API3 Broken Object Property Level Authorization
+API4 Unrestricted Resource Consumption
+API5 Broken Function Level Authorization
+API6 Unrestricted Access to Sensitive Business Flows
+API7 Server Side Request Forgery
+API8 Security Misconfiguration
+API9 Improper Inventory Management
+API10 Unsafe Consumption of APIs
+
+References:
+https://owasp.org/Top10/2025/
+https://owasp.org/API-Security/editions/2023/en/0x11-t10/
+
+U. DOCKER POLICY
+----------------
+Docker is KEPT.
+
+But Docker is not required for every local development command.
+
+The canonical Compose setup should support:
+- web
+- api
+- worker
+- redis
+
+Neon remains external.
+Ollama can remain native initially.
+
+Use Docker for:
+- reproducibility
+- integration testing
+- CI
+- staging
+- production containers
+
+Docker Compose definitions should be separated conceptually:
+docker-compose.yml
+docker-compose.dev.yml
+docker-compose.test.yml
+docker-compose.prod.yml
+
+Production Compose should not mount application source code as a writable host volume and should use production-safe configuration/restart policies.
+
+V. SCALING PATH
+---------------
+Stage 1:
+One machine / simple cloud deployment.
+
+Stage 2:
+Separate API and worker processes.
+
+Stage 3:
+Horizontal API scaling.
+
+Stage 4:
+Horizontal workers.
+
+Stage 5:
+Managed Redis.
+
+Stage 6:
+Dedicated AI inference service.
+
+Stage 7:
+Read replicas / analytical warehouse if required.
+
+Stage 8:
+Dedicated tenant/database isolation for enterprise customers.
+
+Do NOT build Stage 8 infrastructure before the product needs it.
+
+
+============================================================
+CANONICAL END-TO-END ARCHITECTURE
+============================================================
+
+The final mental model of SentinelIQ is:
+
+                    USER
+                     │
+                     ▼
+             ┌───────────────┐
+             │   Next.js UI  │
+             │  2D + useful  │
+             │     3D       │
+             └───────┬───────┘
+                     │
+                     ▼
+             ┌───────────────┐
+             │    FastAPI    │
+             │ Secure API    │
+             └───────┬───────┘
+                     │
+        ┌────────────┼────────────┐
+        ▼            ▼            ▼
+      AUTH          DATA          AI
+        │            │            │
+        ▼            ▼            ▼
+      RBAC        INGESTION    PLANNER
+      RLS         QUALITY      TOOLS
+      AUDIT       METRICS      CRITIC
+                   │            │
+                   └─────┬──────┘
+                         ▼
+                  INTELLIGENCE
+                         │
+             ┌───────────┼───────────┐
+             ▼           ▼           ▼
+          ANOMALY     FORECAST    ROOT CAUSE
+             │           │           │
+             └───────────┼───────────┘
+                         ▼
+                    INCIDENT
+                         │
+                         ▼
+                  RECOMMENDATION
+                         │
+                         ▼
+                    DECISION
+                         │
+                         ▼
+                      ACTION
+                         │
+                         ▼
+                      OUTCOME
+                         │
+                         ▼
+                 DECISION JOURNAL
+                         │
+                         ▼
+                  AI EVALUATION
+                         │
+                         ▼
+                  BETTER SYSTEM
+
+This is the architecture to preserve throughout implementation.

@@ -1,0 +1,80 @@
+# ============================================
+# SentinelIQ — Docker Compose
+# Core services for local development
+# ============================================
+# Neon PostgreSQL is external (cloud) — not included here.
+# Ollama runs natively on the host — not containerized.
+
+services:
+  # --- FastAPI Backend ---
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.api
+    container_name: sentineliq-api
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - sentineliq
+
+  # --- Next.js Frontend ---
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.web
+    container_name: sentineliq-web
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://api:8000
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks:
+      - sentineliq
+
+  # --- Celery Worker ---
+  worker:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.worker
+    container_name: sentineliq-worker
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - sentineliq
+
+  # --- Redis ---
+  redis:
+    image: redis:7-alpine
+    container_name: sentineliq-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - sentineliq
+
+volumes:
+  redis_data:
+    driver: local
+
+networks:
+  sentineliq:
+    driver: bridge

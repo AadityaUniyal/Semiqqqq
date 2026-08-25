@@ -1,0 +1,33 @@
+# ============================================
+# SentinelIQ — Docker Compose Dev Overrides
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+# ============================================
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.api
+    volumes:
+      - ./apps/api:/app
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    environment:
+      - APP_DEBUG=true
+      - APP_ENV=development
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.web
+    volumes:
+      - ./apps/web:/app
+      - /app/node_modules
+      - /app/.next
+    command: ["npm", "run", "dev"]
+    environment:
+      - NODE_ENV=development
+
+  worker:
+    volumes:
+      - ./apps/api:/app
+    command: ["celery", "-A", "app.workers", "worker", "--loglevel=debug", "--concurrency=1"]

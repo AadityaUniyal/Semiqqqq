@@ -1,0 +1,2138 @@
+
+SENTINELIQ — AUTONOMOUS BUSINESS CONTROL TOWER
+MASTER BUILD SPECIFICATION
+Version: Production-oriented blueprint, August 2026
+
+PURPOSE
+=======
+Build SentinelIQ as a production-grade, multi-tenant SaaS Business Control Tower for Data Analyst + AI/ML internship positioning.
+
+Core promise:
+“Continuously monitor business data, detect anomalies, investigate root causes, forecast impact, recommend governed actions, and measure whether those actions worked.”
+
+The product is NOT a chatbot and NOT a static dashboard.
+
+CORE CLOSED LOOP
+================
+DATA
+  -> INGEST
+  -> VALIDATE
+  -> PROFILE
+  -> STORE
+  -> MONITOR
+  -> DETECT
+  -> INVESTIGATE
+  -> PREDICT
+  -> RECOMMEND
+  -> HUMAN APPROVAL
+  -> ACTION
+  -> OUTCOME MEASUREMENT
+  -> FEEDBACK / EVALUATION
+
+PRIMARY PRODUCT SURFACES
+========================
+1. Public landing page
+2. Login
+3. Registration
+4. Email verification
+5. Password reset
+6. MFA-ready security settings
+7. Organization/workspace onboarding
+8. Control Tower
+9. AI Analyst
+10. Incident Center
+11. Incident Investigation Workspace
+12. Data Explorer
+13. Dataset ingestion
+14. Data Quality Center
+15. Prediction Center
+16. Simulation Lab
+17. Decision Center
+18. Audit Center
+19. Admin Control Center
+20. System/AI observability
+21. User/profile/settings
+22. Billing/plan placeholder architecture (do not charge initially)
+23. API documentation
+24. Health/status endpoints
+25. Demo mode using public + simulated data
+
+PRODUCT DESIGN
+==============
+Visual language: “Sentinel Mission Control”.
+
+Use a premium enterprise interface:
+- deep navy/charcoal base
+- soft white typography
+- restrained blue/cyan primary accent
+- muted green success
+- amber warning
+- red critical
+- subtle glass/blur only where useful
+- excellent spacing and typography
+- smooth micro-interactions
+- accessibility first
+- responsive desktop/tablet/mobile
+
+3D IS SELECTIVE, NOT EVERYWHERE.
+Use Three.js + React Three Fiber only for meaningful representations:
+- business topology
+- data lineage
+- incident propagation
+- agent/system activity
+- infrastructure topology
+- simulation visualization
+
+Never make 3D decorative noise. Normal tables, charts, forms and analytics stay 2D.
+
+TECH STACK
+==========
+Frontend:
+- Next.js
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
+- React Three Fiber / Three.js
+- ECharts or Recharts
+- TanStack Query
+- Zod for client-side validation
+
+Backend:
+- Python
+- FastAPI
+- Pydantic
+- SQLAlchemy 2.x
+- Alembic
+- httpx
+- pytest
+
+Analytics:
+- PostgreSQL SQL
+- Pandas
+- Polars
+- NumPy
+- SciPy
+- statsmodels
+- scikit-learn
+- XGBoost
+- optional LightGBM later
+
+AI:
+- Ollama locally
+- open-weight local model selected according to hardware
+- custom tool-based agent architecture
+- optional cloud LLM adapter later
+- pgvector only if semantic retrieval is actually needed
+
+Infrastructure:
+- Docker / Docker Compose locally
+- Neon PostgreSQL
+- Redis
+- Celery workers
+- Amazon S3 in production
+- AWS ECS/Fargate for production compute
+- CloudWatch
+- GitHub Actions
+- HTTPS
+- domain/CDN later
+
+Security:
+- short-lived access tokens
+- refresh-token rotation strategy
+- password hashing with Argon2id/bcrypt-compatible secure implementation
+- RBAC
+- organization/tenant isolation
+- PostgreSQL Row-Level Security
+- strict object-level authorization
+- rate limiting
+- request validation
+- CSRF strategy appropriate to auth mechanism
+- secure cookies where cookies are used
+- security headers
+- CORS allowlist
+- secrets manager/environment secrets
+- audit logs
+- dependency scanning
+- container scanning
+- SAST/DAST later
+- backups and restore testing
+
+IMPORTANT SECURITY STANDARD
+============================
+Use OWASP Top 10:2025 as the web-security baseline and OWASP API Security Top 10 as the API baseline.
+
+OWASP Top 10:2025 includes:
+A01 Broken Access Control
+A02 Security Misconfiguration
+A03 Software Supply Chain Failures
+A04 Cryptographic Failures
+A05 Injection
+A06 Insecure Design
+A07 Authentication Failures
+A08 Software/Data Integrity Failures
+A09 Security Logging and Alerting Failures
+A10 Mishandling Exceptional Conditions
+
+API baseline includes:
+API1 Broken Object Level Authorization
+API2 Broken Authentication
+API3 Broken Object Property Level Authorization
+API4 Unrestricted Resource Consumption
+API5 Broken Function Level Authorization
+API6 Unrestricted Access to Sensitive Business Flows
+API7 SSRF
+API8 Security Misconfiguration
+API9 Improper Inventory Management
+API10 Unsafe Consumption of APIs
+
+Security source references:
+https://owasp.org/Top10/2025/
+https://owasp.org/API-Security/editions/2023/en/0x11-t10/
+
+HIGH-LEVEL ARCHITECTURE
+=======================
+                         INTERNET
+                            |
+                      CDN / HTTPS
+                            |
+                         Next.js
+                            |
+                         FastAPI
+                            |
+       +--------------------+--------------------+
+       |                    |                    |
+    Auth/RBAC            Data API             AI API
+       |                    |                    |
+       |                    +---------+----------+
+       |                              |
+       |                         Redis Queue
+       |                              |
+       |                    +---------+----------+
+       |                    |                    |
+    PostgreSQL             ETL Workers       AI/ML Workers
+      Neon                     |                    |
+       |                       |                    |
+       +-----------------------+--------------------+
+                               |
+                         Decision Engine
+                               |
+                         Approval / Action
+                               |
+                         Outcome Tracking
+                               |
+                         Audit / Evaluation
+
+DATA STORAGE ARCHITECTURE
+==========================
+Use Neon PostgreSQL as the main relational system.
+
+S3:
+- raw uploads
+- large files
+- generated artifacts
+- exported reports
+- model artifacts when appropriate
+
+Redis:
+- cache
+- queues
+- rate limits
+- ephemeral job state
+- realtime event fanout where needed
+
+PostgreSQL:
+- identities
+- organizations
+- memberships
+- datasets
+- metadata
+- business facts/dimensions
+- incidents
+- investigations
+- recommendations
+- decisions
+- actions
+- outcomes
+- AI traces
+- evaluations
+- audit events
+
+MULTI-TENANCY
+=============
+Initial architecture:
+ONE Neon project
+SHARED TABLES
+organization_id on every tenant-owned table
+PostgreSQL Row-Level Security
+application-level authorization as first layer
+database RLS as second layer
+
+Never trust organization_id supplied by the browser.
+
+Determine tenant from authenticated server-side identity/membership context.
+
+Example:
+User -> authenticated identity -> membership -> organization_id -> database transaction/session -> RLS policy.
+
+For later enterprise isolation:
+allow high-isolation tenants to move to dedicated database/project architecture.
+
+AUTHENTICATION FLOW
+===================
+REGISTRATION:
+1. User submits email/password.
+2. Frontend validates basic form.
+3. HTTPS request to FastAPI.
+4. Backend validates Pydantic schema.
+5. Normalize email.
+6. Check account existence without leaking sensitive enumeration details.
+7. Hash password with a strong password hash.
+8. Create user.
+9. Create verification token with expiry.
+10. Store only a hash of the verification token if practical.
+11. Send verification email through an email provider later.
+12. User clicks verification link.
+13. Backend validates token and expiry.
+14. Mark email verified.
+15. Create onboarding session.
+
+LOGIN:
+1. Browser -> POST /auth/login.
+2. Backend validates credentials.
+3. Check account status.
+4. Check email verification requirement.
+5. Optional MFA challenge.
+6. Issue short-lived access token.
+7. Issue refresh token using secure rotation strategy.
+8. Store refresh-token family/session metadata server-side.
+9. Set secure HttpOnly cookie if cookie-based refresh is selected.
+10. Never expose long-lived secrets in localStorage.
+11. Return minimal session information.
+12. Frontend loads current user/workspace via /auth/me.
+
+LOGOUT:
+1. Revoke refresh session/token family.
+2. Clear secure cookie.
+3. Optionally record audit event.
+
+PASSWORD RESET:
+1. Request reset.
+2. Return generic response regardless of account existence.
+3. Generate one-time expiring token.
+4. Store token hash.
+5. Email reset link.
+6. User submits new password.
+7. Invalidate token.
+8. Rotate/revoke active sessions if policy requires.
+9. Audit event.
+
+MFA:
+Design the auth domain so TOTP/WebAuthn/passkeys can be added without rewriting authorization.
+
+AUTHORIZATION MODEL
+===================
+Roles:
+- OWNER
+- ADMIN
+- ANALYST
+- VIEWER
+- SUPER_ADMIN
+
+Permissions:
+- organization:read
+- organization:update
+- members:read
+- members:manage
+- dataset:read
+- dataset:create
+- dataset:delete
+- analytics:run
+- ai:query
+- incident:read
+- incident:investigate
+- recommendation:read
+- decision:approve
+- decision:reject
+- action:execute
+- audit:read
+- system:read
+- admin:all
+
+Never rely only on frontend hiding buttons.
+Every sensitive backend endpoint performs:
+1. Authentication
+2. Organization membership check
+3. Role/permission check
+4. Object-level authorization
+5. Database RLS
+6. Input validation
+
+API ARCHITECTURE
+================
+Version API routes:
+ /api/v1/...
+
+Public:
+GET /api/v1/health
+GET /api/v1/version
+GET /api/v1/public/config
+
+Auth:
+POST /api/v1/auth/register
+POST /api/v1/auth/verify-email
+POST /api/v1/auth/login
+POST /api/v1/auth/refresh
+POST /api/v1/auth/logout
+POST /api/v1/auth/forgot-password
+POST /api/v1/auth/reset-password
+GET  /api/v1/auth/me
+
+Organizations:
+GET /api/v1/orgs
+POST /api/v1/orgs
+GET /api/v1/orgs/{org_id}
+PATCH /api/v1/orgs/{org_id}
+
+Members:
+GET /api/v1/orgs/{org_id}/members
+POST /api/v1/orgs/{org_id}/members
+PATCH /api/v1/orgs/{org_id}/members/{member_id}
+DELETE /api/v1/orgs/{org_id}/members/{member_id}
+
+Datasets:
+POST /api/v1/orgs/{org_id}/datasets
+GET /api/v1/orgs/{org_id}/datasets
+GET /api/v1/orgs/{org_id}/datasets/{dataset_id}
+DELETE /api/v1/orgs/{org_id}/datasets/{dataset_id}
+POST /api/v1/orgs/{org_id}/datasets/{dataset_id}/profile
+POST /api/v1/orgs/{org_id}/datasets/{dataset_id}/validate
+
+Analytics:
+POST /api/v1/orgs/{org_id}/analytics/query
+POST /api/v1/orgs/{org_id}/analytics/kpi
+POST /api/v1/orgs/{org_id}/analytics/compare
+POST /api/v1/orgs/{org_id}/analytics/segment
+
+AI:
+POST /api/v1/orgs/{org_id}/ai/query
+GET /api/v1/orgs/{org_id}/ai/queries/{query_id}
+POST /api/v1/orgs/{org_id}/ai/queries/{query_id}/feedback
+
+Incidents:
+GET /api/v1/orgs/{org_id}/incidents
+GET /api/v1/orgs/{org_id}/incidents/{incident_id}
+POST /api/v1/orgs/{org_id}/incidents/{incident_id}/investigate
+GET /api/v1/orgs/{org_id}/incidents/{incident_id}/evidence
+
+Recommendations:
+GET /api/v1/orgs/{org_id}/recommendations
+POST /api/v1/orgs/{org_id}/recommendations/{id}/approve
+POST /api/v1/orgs/{org_id}/recommendations/{id}/reject
+POST /api/v1/orgs/{org_id}/recommendations/{id}/modify
+
+Actions:
+POST /api/v1/orgs/{org_id}/actions/{id}/execute
+GET /api/v1/orgs/{org_id}/actions/{id}
+
+Outcomes:
+GET /api/v1/orgs/{org_id}/outcomes
+POST /api/v1/orgs/{org_id}/outcomes/{id}/measure
+
+Simulations:
+POST /api/v1/orgs/{org_id}/simulations
+GET /api/v1/orgs/{org_id}/simulations
+POST /api/v1/orgs/{org_id}/simulations/{id}/run
+GET /api/v1/orgs/{org_id}/simulations/{id}
+
+Admin:
+GET /api/v1/admin/users
+GET /api/v1/admin/organizations
+GET /api/v1/admin/events
+GET /api/v1/admin/system-health
+GET /api/v1/admin/ai-health
+GET /api/v1/admin/queues
+
+REAL REQUEST FLOW
+=================
+Example: User opens Control Tower.
+
+1. Browser loads Next.js page.
+2. Frontend obtains current session.
+3. Frontend calls GET /api/v1/orgs/{org_id}/dashboard.
+4. Request uses HTTPS.
+5. FastAPI middleware verifies token/session.
+6. User ID is derived server-side.
+7. Membership is loaded.
+8. Permission is checked.
+9. org_id is compared against authorized membership.
+10. Database session is created with tenant context.
+11. RLS policies constrain rows.
+12. SQLAlchemy executes parameterized SQL.
+13. PostgreSQL returns only authorized aggregate results.
+14. FastAPI validates response schema.
+15. JSON response returns.
+16. Frontend TanStack Query caches response.
+17. ECharts renders metrics.
+18. WebSocket/SSE later pushes new incident/event updates.
+19. UI updates without exposing database credentials.
+
+DATABASE ACCESS RULE
+====================
+Frontend NEVER talks directly to Neon for privileged application operations.
+
+Preferred:
+Browser -> Next.js -> FastAPI -> SQLAlchemy -> Neon.
+
+Only server-side components can use database credentials.
+
+DATABASE QUERY SAFETY
+======================
+- Parameterized queries only
+- SQLAlchemy query construction preferred
+- Read-only DB role for AI-generated analytical SQL
+- Statement timeout
+- Row/response limits
+- Query cost/time budget
+- Block DDL/DML for AI analytics role
+- SQL parser/validator before execution
+- tenant context enforced
+- no arbitrary database connection from user input
+
+AI ARCHITECTURE
+===============
+Do not train a foundation model from scratch.
+
+Use:
+- local Ollama model
+- prompt/tool orchestration
+- SQL tools
+- statistics tools
+- ML tools
+- critic
+- evaluation harness
+- optional LoRA fine-tuning later
+
+AI FLOW:
+User question
+ -> intent classification
+ -> schema retrieval
+ -> metric/semantic context
+ -> analytical plan
+ -> tool selection
+ -> SQL/statistics/ML execution
+ -> evidence collection
+ -> critic
+ -> final answer
+ -> citations/evidence
+ -> confidence
+ -> audit record
+
+AI TOOLS
+========
+query_database()
+profile_dataset()
+get_schema()
+calculate_metric()
+compare_segments()
+detect_anomaly()
+forecast()
+run_statistical_test()
+calculate_contribution()
+search_data_dictionary()
+generate_chart_spec()
+create_simulation()
+get_business_context()
+
+AI SQL SAFETY FLOW
+==================
+LLM generates candidate SQL
+ -> parse
+ -> reject forbidden statements
+ -> enforce read-only
+ -> enforce tenant scope
+ -> enforce allowed tables/columns
+ -> add limits where appropriate
+ -> EXPLAIN/estimated-cost check if feasible
+ -> execute in read-only role
+ -> collect result
+ -> numerical validator
+ -> return evidence
+
+Never let an LLM directly receive database credentials.
+Never let LLM execute arbitrary shell commands.
+Never allow model-generated URLs to trigger server-side fetches without strict allowlists.
+Never trust model-generated authorization decisions.
+
+AI CRITIC
+=========
+For every important analysis:
+1. Verify question matches analysis.
+2. Verify SQL matches question.
+3. Verify numerical calculations.
+4. Verify data coverage.
+5. Check alternative explanations.
+6. Check confidence.
+7. Reject unsupported conclusions.
+8. Ask for additional investigation when evidence is insufficient.
+
+AI ANSWER FORMAT
+================
+Answer:
+Short business conclusion.
+
+Evidence:
+Key metrics and comparisons.
+
+Method:
+What was analyzed.
+
+SQL:
+Optional expandable SQL.
+
+Confidence:
+0-100.
+
+Caveats:
+Known limitations.
+
+Recommended next step:
+If appropriate.
+
+DATA PIPELINE
+=============
+Data sources:
+1. UCI Online Retail II for initial real dataset.
+2. M5 forecasting data.
+3. Other public operational datasets.
+4. Synthetic business simulator.
+5. User-uploaded CSV/Excel/Parquet later.
+
+Initial dataset:
+UCI Online Retail II, over 1 million transaction records.
+
+Pipeline:
+Raw file
+ -> upload/object storage
+ -> ingestion job
+ -> file validation
+ -> schema inference
+ -> type detection
+ -> PII scan
+ -> duplicate detection
+ -> missingness analysis
+ -> quality scoring
+ -> normalization
+ -> staging tables
+ -> canonical tables
+ -> analytics views/materializations
+ -> feature generation
+ -> monitoring
+
+DATA MODEL
+==========
+Core identity:
+users
+organizations
+memberships
+roles
+permissions
+sessions
+mfa_methods
+verification_tokens
+password_reset_tokens
+
+Data:
+datasets
+dataset_versions
+dataset_columns
+dataset_profiles
+data_quality_checks
+data_quality_issues
+data_lineage
+data_sources
+ingestion_jobs
+
+Business:
+dim_date
+dim_customer
+dim_product
+dim_region
+fact_sales
+fact_returns
+fact_delivery
+fact_marketing
+
+Intelligence:
+metrics
+anomalies
+investigations
+investigation_steps
+evidence_items
+forecasts
+predictions
+recommendations
+decisions
+actions
+outcomes
+
+AI:
+ai_queries
+ai_runs
+ai_tool_calls
+ai_evaluations
+ai_feedback
+ai_model_versions
+prompt_versions
+
+Platform:
+jobs
+job_events
+notifications
+audit_logs
+system_events
+api_keys
+feature_flags
+
+Every tenant-owned row must contain organization_id unless it is inherently global.
+
+DATA QUALITY ENGINE
+===================
+Calculate:
+- row count
+- column count
+- missing percentage
+- duplicate percentage
+- unique ratio
+- invalid type count
+- range violations
+- referential integrity
+- freshness
+- schema drift
+- outliers
+- PII indicators
+
+Quality score:
+Weighted score across checks.
+
+Example:
+Freshness 20%
+Completeness 20%
+Uniqueness 15%
+Validity 20%
+Consistency 15%
+Schema stability 10%
+
+ANOMALY ENGINE
+==============
+Start with:
+- rolling mean/std
+- z-score
+- seasonal baselines
+- Isolation Forest
+
+Later:
+- change-point detection
+- multivariate anomaly detection
+
+Output:
+anomaly_id
+metric
+timestamp
+observed_value
+expected_value
+anomaly_score
+severity
+baseline
+dimensions
+evidence
+
+FORECASTING ENGINE
+==================
+Start with:
+- naive baseline
+- moving average
+- exponential smoothing
+- ARIMA/SARIMA
+
+Then benchmark:
+- XGBoost
+- LightGBM
+- advanced time-series model only if useful
+
+Always compare against a baseline.
+
+Metrics:
+MAE
+RMSE
+MAPE
+sMAPE where appropriate
+prediction interval coverage
+
+ROOT-CAUSE ENGINE
+=================
+For an incident:
+1. Identify affected KPI.
+2. Find time window.
+3. Compare dimensions.
+4. Calculate contribution.
+5. Check correlated business metrics.
+6. Test hypotheses.
+7. Rank causes.
+8. Produce evidence graph.
+9. Send evidence to AI critic.
+10. Produce final root-cause report.
+
+Do not claim correlation is causation automatically.
+Use language such as:
+“strongest observed contributor”
+unless a causal design supports stronger wording.
+
+BUSINESS CONTROL TOWER
+======================
+Main dashboard:
+- Business Health Score
+- Revenue
+- Profit
+- Orders
+- Customers
+- Churn
+- Conversion
+- Revenue at Risk
+- active incidents
+- data quality
+- AI confidence
+- recent decisions
+- live activity
+
+Health score should be explainable.
+Do not create an arbitrary score with no components.
+
+INCIDENT ENGINE
+===============
+Incident states:
+DETECTED
+TRIAGING
+INVESTIGATING
+EVIDENCE_READY
+RECOMMENDATION_READY
+AWAITING_APPROVAL
+APPROVED
+REJECTED
+ACTION_EXECUTED
+MEASURING
+RESOLVED
+FAILED
+
+Incident severity:
+LOW
+MEDIUM
+HIGH
+CRITICAL
+
+INCIDENT PAGE
+=============
+Show:
+- what happened
+- when it started
+- affected KPIs
+- severity
+- revenue/customer impact
+- investigation progress
+- root-cause candidates
+- evidence
+- SQL
+- charts
+- confidence
+- recommendation
+- approval controls
+- audit history
+
+DECISION ENGINE
+===============
+Recommendation object:
+problem
+evidence
+expected impact
+confidence
+risk
+reversibility
+required permissions
+action plan
+rollback plan
+
+High-risk actions require approval.
+Never make irreversible external actions autonomous by default.
+
+Approval flow:
+AI recommendation
+ -> permission check
+ -> human approval
+ -> optional second approval for critical action
+ -> action execution
+ -> audit event
+ -> outcome measurement
+
+SIMULATION LAB
+==============
+Signature feature.
+
+Scenario types:
+- demand shock
+- price increase
+- price decrease
+- campaign success/failure
+- delivery disruption
+- inventory shortage
+- supplier disruption
+- customer churn spike
+- duplicate data injection
+- missing data
+- schema drift
+- pricing corruption
+
+Scenario configuration:
+event type
+severity
+duration
+affected region
+affected product
+affected segment
+start time
+
+Simulation:
+baseline state
+ -> inject hidden event
+ -> generate resulting data
+ -> stream/replay
+ -> let SentinelIQ investigate
+ -> compare predicted root cause with known ground truth
+
+Ground truth is hidden from AI but stored for evaluation.
+
+REPLAY ENGINE
+=============
+Convert historical data into simulated live events.
+
+Example:
+historical day 1 -> minute 1
+historical day 2 -> minute 2
+...
+Allow:
+pause
+resume
+speed x1/x10/x100
+inject incident
+reset
+
+This creates a live-looking demo without fake UI data.
+
+ADMIN CONTROL CENTER
+====================
+Admin sees:
+- total users
+- active users
+- organizations
+- datasets
+- ingestion jobs
+- AI requests
+- active incidents
+- worker health
+- queue depth
+- API latency
+- error rate
+- database health
+- storage
+- model health
+- recent security events
+
+Admin must NOT see tenant business data unless explicit elevated support permissions exist and access is audited.
+
+AUDIT SYSTEM
+============
+Audit every sensitive action:
+- login success/failure
+- password change
+- MFA change
+- member role change
+- dataset upload/delete
+- AI query
+- AI tool execution
+- SQL execution metadata
+- incident creation
+- recommendation
+- approval/rejection
+- action execution
+- admin access
+- security configuration changes
+
+Do not log:
+- plaintext passwords
+- refresh tokens
+- API keys
+- raw sensitive PII
+- secrets
+
+Use structured logs.
+
+LOGGING
+=======
+Application logs:
+timestamp
+service
+request_id
+trace_id
+user_id if safe
+organization_id if safe
+endpoint
+status
+latency
+error_code
+
+Never log secrets.
+
+REQUEST CORRELATION
+===================
+Every request gets request_id.
+Every background job gets job_id.
+Every AI run gets ai_run_id.
+Every incident gets incident_id.
+Propagate correlation IDs across services.
+
+REALTIME
+========
+Use WebSockets or Server-Sent Events for:
+- incident alerts
+- job progress
+- ingestion progress
+- live control tower updates
+- simulation progress
+- admin system events
+
+Do not expose Redis directly to browsers.
+
+FILE UPLOAD SECURITY
+====================
+User uploads CSV/XLSX/Parquet.
+
+Flow:
+browser -> signed upload URL or controlled upload endpoint
+ -> object storage
+ -> malware/file-type validation
+ -> size limit
+ -> filename normalization
+ -> MIME/content validation
+ -> sandboxed parser
+ -> schema inference
+ -> PII detection
+ -> quality scan
+ -> staging
+ -> promotion to canonical data
+
+Never trust file extension.
+Never execute uploaded content.
+Never allow path traversal.
+Never use user filename as filesystem path.
+
+PII
+===
+Detect potential:
+- email
+- phone
+- address
+- names
+- IDs
+- financial identifiers
+
+Default:
+mask/redact where displayed.
+Do not send unnecessary PII to the LLM.
+Prefer aggregate analytical context.
+Support column-level sensitivity labels.
+
+AI DATA MINIMIZATION
+=====================
+Before LLM call:
+1. Determine necessary fields.
+2. Remove unnecessary PII.
+3. Aggregate where possible.
+4. Truncate excessive data.
+5. Send schema + aggregates instead of raw rows where possible.
+
+Store AI traces according to privacy policy.
+Make retention configurable.
+
+SSRF PROTECTION
+===============
+If future connectors allow fetching URLs:
+- allowlist protocols
+- allowlist destinations
+- block localhost
+- block private IP ranges
+- block cloud metadata endpoints
+- resolve DNS safely
+- re-check destination after resolution
+- limit redirects
+- limit response size
+- timeout requests
+
+Prefer direct connector integrations over arbitrary user-provided URLs.
+
+RATE LIMITING
+=============
+Limits by:
+- IP
+- user
+- organization
+- endpoint
+- AI operation
+- file upload
+- expensive analytics operation
+
+Separate limits for:
+login
+password reset
+AI queries
+dataset upload
+simulation
+admin endpoints
+
+RESOURCE PROTECTION
+===================
+Prevent:
+- huge CSV memory exhaustion
+- unbounded SQL
+- infinite AI loops
+- huge prompts
+- recursive tool calls
+- excessive simulations
+- job queue flooding
+
+Use:
+- max file size
+- max rows where appropriate
+- timeouts
+- query limits
+- job quotas
+- AI step budgets
+- token/context limits
+- concurrency limits
+
+SUPPLY CHAIN SECURITY
+=====================
+- lock dependencies
+- use package lock files
+- Dependabot/Renovate later
+- dependency vulnerability scanning
+- container image scanning
+- minimal base images
+- non-root containers
+- read-only filesystem where possible
+- no unnecessary Linux capabilities
+- signed/versioned images later
+- CI security checks
+
+DOCKER
+======
+Local services:
+frontend
+backend
+worker
+redis
+
+Neon can remain remote during local development.
+
+Do not put production secrets in Dockerfiles.
+Use .env.example only with placeholders.
+
+REPOSITORY STRUCTURE
+====================
+sentineliq/
+  apps/
+    web/
+      app/
+      components/
+      features/
+      lib/
+      hooks/
+      styles/
+    api/
+      app/
+        api/
+          v1/
+        core/
+        db/
+        models/
+        schemas/
+        services/
+        repositories/
+        workers/
+        ai/
+        analytics/
+        ml/
+        security/
+        audit/
+        events/
+      tests/
+    worker/
+  packages/
+    ui/
+    types/
+    config/
+  data/
+    sample/
+    synthetic/
+  infra/
+    docker/
+    aws/
+    terraform/ (later)
+  scripts/
+  docs/
+    architecture/
+    api/
+    security/
+    data/
+    ai/
+  tests/
+    integration/
+    e2e/
+    load/
+    security/
+  .github/
+    workflows/
+  docker-compose.yml
+  README.md
+  SECURITY.md
+  CONTRIBUTING.md
+  LICENSE
+
+FRONTEND ROUTES
+===============
+/
+ /login
+ /register
+ /verify-email
+ /forgot-password
+ /reset-password
+ /onboarding
+ /app
+ /app/control-tower
+ /app/ai-analyst
+ /app/incidents
+ /app/incidents/[id]
+ /app/data
+ /app/data/[id]
+ /app/data-quality
+ /app/predictions
+ /app/simulations
+ /app/decisions
+ /app/audit
+ /app/settings
+ /admin
+ /admin/users
+ /admin/organizations
+ /admin/system
+ /admin/ai
+ /admin/security
+
+FRONTEND STATE
+==============
+Server state:
+TanStack Query.
+
+Local UI state:
+React state/context only where appropriate.
+
+Never store secrets in client state.
+
+API error handling:
+standard error envelope:
+{
+  code,
+  message,
+  request_id,
+  details
+}
+
+Do not leak stack traces in production.
+
+DESIGN SYSTEM
+=============
+Create reusable:
+Button
+Input
+Select
+Modal
+Drawer
+DataTable
+MetricCard
+StatusBadge
+Alert
+Timeline
+ChartCard
+IncidentCard
+EvidenceCard
+ConfidenceMeter
+AgentStep
+AuditTimeline
+3DGraphPanel
+CommandPalette
+Toast
+EmptyState
+LoadingState
+ErrorState
+
+3D BUSINESS GRAPH
+==================
+Nodes:
+Business
+Revenue
+Customers
+Products
+Operations
+Marketing
+Delivery
+Inventory
+Regions
+
+Edges represent known relationships.
+Clicking a node:
+- opens metrics
+- shows related entities
+- shows incidents
+- shows lineage
+
+Incident propagation:
+critical nodes pulse subtly.
+Do not animate continuously when no state change.
+
+API -> DATABASE EXAMPLE
+=======================
+GET /api/v1/orgs/123/control-tower
+
+Browser sends authenticated HTTPS request.
+
+FastAPI:
+middleware
+ -> token validation
+ -> user identity
+ -> membership lookup
+ -> permission check
+ -> tenant context
+ -> service method
+
+Service:
+ -> repository
+ -> SQLAlchemy
+ -> PostgreSQL
+
+PostgreSQL:
+ -> RLS
+ -> query
+ -> aggregate
+ -> result
+
+FastAPI:
+ -> response schema
+ -> JSON
+
+Frontend:
+ -> cache
+ -> chart rendering
+
+AI ANALYSIS EXAMPLE
+====================
+User:
+“Why did revenue fall last week?”
+
+1. Frontend POST /ai/query.
+2. Backend authenticates.
+3. Tenant context established.
+4. AI service creates ai_query.
+5. Planner gets approved schema/metrics.
+6. Planner chooses tools.
+7. Tool calls run in controlled environment.
+8. SQL executes read-only.
+9. Results are summarized.
+10. Statistical comparisons run.
+11. Root-cause engine ranks contributors.
+12. Critic validates.
+13. AI generates business explanation.
+14. Confidence calculated.
+15. AI trace/audit metadata stored.
+16. Response returned.
+17. UI renders answer + evidence.
+18. User can provide feedback.
+19. Feedback stored for evaluation.
+
+ANOMALY EXAMPLE
+===============
+Revenue:
+8.2L
+8.5L
+8.1L
+8.4L
+19.7L
+
+Detector flags anomaly.
+
+Investigation:
+- check region
+- check product
+- check customer
+- check returns
+- check duplicate data
+- check pricing
+- check campaign
+
+Possible result:
+18,492 duplicate transactions.
+
+The system should label:
+DATA QUALITY INCIDENT
+not “business growth”.
+
+This demonstrates why data quality and business intelligence must be connected.
+
+FORECAST EXAMPLE
+================
+Historical revenue
+ -> clean data
+ -> feature generation
+ -> baseline
+ -> model candidates
+ -> time-based validation
+ -> model selection
+ -> forecast
+ -> confidence interval
+ -> revenue-at-risk calculation
+
+Never randomly shuffle time-series data for validation.
+
+EVALUATION FRAMEWORK
+====================
+Create a benchmark set.
+
+Each case:
+question
+schema
+ground_truth_sql
+ground_truth_metric
+ground_truth_root_cause
+ground_truth_action
+expected_confidence_range
+
+Metrics:
+SQL execution success
+SQL semantic correctness
+numerical correctness
+root-cause accuracy
+forecast error
+false positive rate
+false negative rate
+unsupported claim rate
+critic rejection rate
+average latency
+cost per analysis
+
+Target benchmark examples are aspirational and must be measured, not claimed in advance.
+
+SYNTHETIC DATA GENERATOR
+========================
+Generate a realistic company:
+customers
+products
+orders
+payments
+returns
+delivery
+marketing campaigns
+inventory
+
+Base distributions should be configurable.
+
+Inject hidden events:
+- delivery capacity -30%
+- inventory shortage
+- price corruption
+- duplicate orders
+- missing data
+- schema drift
+- campaign failure
+- churn spike
+- supplier delay
+
+Store:
+scenario definition
+hidden cause
+affected entities
+expected effect
+ground truth
+
+AI never sees hidden cause directly.
+
+TESTING
+=======
+Unit:
+- auth
+- permissions
+- services
+- analytics
+- ML
+- parsers
+- validators
+
+Integration:
+- API + DB
+- RLS
+- queues
+- ingestion
+- AI tools
+
+E2E:
+- register
+- verify
+- login
+- create org
+- upload dataset
+- view quality
+- ask AI
+- investigate incident
+- approve recommendation
+- inspect audit
+
+Security:
+- IDOR/BOLA tests
+- role escalation
+- SQL injection
+- XSS
+- CSRF where applicable
+- SSRF
+- upload abuse
+- rate limits
+- token replay
+- tenant isolation
+- mass assignment
+- resource exhaustion
+
+Load:
+- concurrent users
+- AI queue load
+- dataset ingestion
+- websocket load
+- database load
+
+CHAOS/FAILURE TESTS
+===================
+Simulate:
+- DB unavailable
+- Redis unavailable
+- Ollama unavailable
+- worker crash
+- malformed dataset
+- model timeout
+- network timeout
+- partial job failure
+
+System should:
+- fail closed for authorization
+- retry safe jobs
+- use exponential backoff
+- avoid duplicate actions via idempotency keys
+- show useful error states
+- create incident/audit records
+- recover gracefully
+
+IDEMPOTENCY
+===========
+Sensitive POST operations should support idempotency:
+- upload creation
+- action execution
+- decision submission
+- simulation creation
+
+Never execute a business action twice because of a network retry.
+
+BACKGROUND JOB FLOW
+===================
+API creates job record.
+ -> enqueue job
+ -> worker claims job
+ -> status RUNNING
+ -> process
+ -> progress events
+ -> success/failure
+ -> retry if safe
+ -> final status
+ -> frontend receives update
+
+Job states:
+QUEUED
+RUNNING
+SUCCEEDED
+FAILED
+CANCELLED
+RETRYING
+
+DATABASE MIGRATIONS
+===================
+Use Alembic.
+Never manually edit production schema.
+Every schema change:
+migration
+ -> test
+ -> deploy
+ -> verify
+
+BACKUPS
+=======
+Production:
+- managed PostgreSQL backups
+- point-in-time recovery if available
+- test restores
+- object storage versioning where appropriate
+
+Document RPO/RTO targets.
+
+SECRETS
+=======
+Local:
+.env ignored by git.
+
+Production:
+AWS Secrets Manager / equivalent.
+
+Secrets:
+database URL
+JWT signing key
+email provider
+S3 credentials/role
+optional cloud LLM key
+monitoring credentials
+
+Never commit secrets.
+
+CI/CD
+=====
+Pull request:
+1. lint
+2. type check
+3. unit tests
+4. integration tests
+5. dependency audit
+6. container build
+7. image scan
+8. frontend build
+9. security checks
+
+Main branch:
+build
+ -> image
+ -> deploy staging
+ -> smoke tests
+ -> production approval
+ -> deploy
+
+ENVIRONMENTS
+============
+development
+staging
+production
+
+Separate:
+- databases
+- buckets
+- secrets
+- credentials
+- domains
+
+Never use production data in development by default.
+
+AWS PRODUCTION
+===============
+Initial:
+- frontend deployment platform or AWS-hosted frontend
+- ECS/Fargate for FastAPI/worker services
+- Application Load Balancer
+- S3
+- CloudWatch
+- Secrets Manager
+- IAM roles
+- Neon PostgreSQL
+- Redis managed/self-hosted depending budget
+
+Use least privilege IAM.
+
+Do not give containers broad administrator permissions.
+
+NETWORKING
+==========
+Production:
+- HTTPS only
+- private services where possible
+- database not publicly exposed beyond required access
+- security groups
+- restricted outbound where feasible
+- WAF/CDN later
+- no direct Redis exposure
+- no direct DB exposure to browser
+
+OBSERVABILITY
+=============
+Metrics:
+- request rate
+- error rate
+- p50/p95/p99 latency
+- DB latency
+- queue depth
+- worker failures
+- AI latency
+- AI failure rate
+- token/context usage if provider reports it
+- ingestion throughput
+- websocket connections
+- active users
+
+Dashboards:
+1. Application
+2. Infrastructure
+3. AI
+4. Data pipeline
+5. Security
+
+ALERTS:
+- high error rate
+- authentication failures spike
+- suspicious authorization failures
+- queue backlog
+- database saturation
+- repeated AI tool errors
+- unusual data access
+- worker failure
+- storage growth
+
+PRIVACY
+=======
+Principles:
+- data minimization
+- purpose limitation
+- tenant isolation
+- configurable retention
+- deletion workflow
+- export workflow
+- access logs
+- no model training on customer data by default
+- clear demo vs real customer data separation
+
+DATA DELETION
+=============
+User/organization deletion:
+soft-delete where required
+ -> revoke sessions
+ -> disable access
+ -> queue deletion
+ -> delete tenant data according to retention policy
+ -> delete objects
+ -> audit deletion
+
+Be careful with immutable audit requirements.
+
+API KEYS
+========
+For future integrations:
+- create API key
+- show secret once
+- store hash
+- prefix for identification
+- scope permissions
+- expiry
+- revoke
+- audit usage
+- rate limit
+
+CONNECTORS
+==========
+Future:
+Google Sheets
+CSV/S3
+Postgres
+MySQL
+Snowflake
+BigQuery
+REST APIs
+
+Connector design:
+connector config
+ -> encrypted secrets
+ -> test connection
+ -> metadata scan
+ -> permission scope
+ -> scheduled sync
+ -> lineage
+
+Do not accept arbitrary URLs as generic fetch targets.
+
+NOTIFICATIONS
+=============
+In-app notifications first.
+
+Later:
+email
+Slack
+Teams
+
+Notification triggers:
+critical incident
+dataset failure
+quality degradation
+forecast risk
+recommendation awaiting approval
+security event
+
+No notification should expose sensitive tenant data unnecessarily.
+
+REPORTING
+=========
+Generate:
+- incident report
+- executive summary
+- weekly intelligence report
+- data quality report
+- AI performance report
+
+Reports should reference evidence IDs and timestamps.
+
+DEMO MODE
+=========
+Public demo should use:
+- synthetic data
+- UCI-derived data where licensing/attribution permits
+- no real private customer information
+
+Demo account:
+read-only or isolated demo tenant.
+
+Demo scenario:
+Start replay
+ -> incident occurs
+ -> Control Tower alerts
+ -> investigation begins
+ -> root cause appears
+ -> recommendation
+ -> simulated approval
+ -> simulated outcome
+
+RESUME/PORTFOLIO STORY
+======================
+Describe as:
+“Built a multi-tenant autonomous business intelligence platform that continuously detects anomalies, investigates root causes across structured data, forecasts business impact, generates evidence-backed recommendations, and measures post-intervention outcomes using governed AI agents.”
+
+Technical talking points:
+- FastAPI
+- PostgreSQL
+- RLS
+- Redis/Celery
+- ML
+- local LLM
+- tool calling
+- AI critic
+- synthetic benchmark
+- observability
+- Docker
+- AWS
+- security
+- realtime
+- multi-tenancy
+
+DO NOT CLAIM:
+- millions of real users
+- enterprise SLA
+- perfect accuracy
+- real revenue generated
+- “fully autonomous” if approvals are required
+unless actually demonstrated.
+
+BUILD ORDER
+===========
+PHASE 0:
+Repository + architecture + threat model + requirements.
+
+PHASE 1:
+Docker + Next.js + FastAPI + Neon + Redis + migrations.
+
+PHASE 2:
+Auth + organization + membership + RBAC + RLS.
+
+PHASE 3:
+UCI data ingestion + data model + ETL.
+
+PHASE 4:
+Data Explorer + quality engine.
+
+PHASE 5:
+Analytics/KPI engine.
+
+PHASE 6:
+Anomaly detection + forecasting.
+
+PHASE 7:
+Incident engine + root-cause engine.
+
+PHASE 8:
+Ollama + AI Analyst + SQL tools.
+
+PHASE 9:
+Critic + evaluation harness.
+
+PHASE 10:
+Control Tower UI.
+
+PHASE 11:
+Decision Center + approval + simulated actions.
+
+PHASE 12:
+Simulation Lab + replay engine.
+
+PHASE 13:
+Admin Control Center + observability.
+
+PHASE 14:
+Realtime WebSockets/SSE.
+
+PHASE 15:
+Security hardening + security test suite.
+
+PHASE 16:
+Production Docker + CI/CD + staging.
+
+PHASE 17:
+AWS deployment.
+
+PHASE 18:
+Load/security/failure testing.
+
+PHASE 19:
+Documentation + architecture diagrams + demo.
+
+PHASE 20:
+Polish + resume + portfolio case study.
+
+VIBECODING RULES
+================
+The AI coding assistant must never blindly generate the whole project at once.
+
+Build one vertical slice at a time.
+
+For each feature:
+1. Read current architecture.
+2. Inspect existing files.
+3. State files to modify.
+4. Implement.
+5. Run tests.
+6. Fix errors.
+7. Update documentation.
+8. Do not rewrite unrelated code.
+9. Preserve existing contracts.
+10. Add migrations for schema changes.
+11. Add tests for security-sensitive behavior.
+12. Never invent environment variables.
+13. Never expose secrets.
+14. Never bypass authorization to make a feature “work”.
+15. Never use fake API success responses in production paths.
+
+Every coding prompt should include:
+- goal
+- current architecture
+- relevant files
+- acceptance criteria
+- security requirements
+- tests required
+- no-unrelated-changes constraint
+
+DEFINITION OF DONE
+===================
+A feature is done only when:
+- UI works
+- API works
+- database works
+- authorization works
+- error handling works
+- loading states work
+- tests pass
+- audit event exists where needed
+- logs are safe
+- docs updated
+- no secrets exposed
+- tenant isolation verified
+- edge cases handled
+
+FINAL PRODUCTION CHECKLIST
+==========================
+Authentication:
+[ ] secure password hashing
+[ ] email verification
+[ ] reset flow
+[ ] session rotation/revocation
+[ ] MFA-ready
+[ ] brute-force protection
+
+Authorization:
+[ ] RBAC
+[ ] object-level checks
+[ ] function-level checks
+[ ] RLS
+[ ] tenant isolation tests
+
+API:
+[ ] versioned
+[ ] validated
+[ ] rate limited
+[ ] documented
+[ ] secure error responses
+[ ] idempotency for sensitive operations
+
+Data:
+[ ] ingestion
+[ ] validation
+[ ] profiling
+[ ] quality
+[ ] lineage
+[ ] retention
+[ ] deletion
+[ ] backup
+
+AI:
+[ ] local model
+[ ] tool layer
+[ ] SQL safety
+[ ] PII minimization
+[ ] critic
+[ ] evaluation
+[ ] audit
+[ ] loop limits
+
+ML:
+[ ] baseline models
+[ ] time-aware validation
+[ ] metrics
+[ ] model versioning
+[ ] drift checks later
+
+Infrastructure:
+[ ] Docker
+[ ] CI/CD
+[ ] secrets management
+[ ] HTTPS
+[ ] monitoring
+[ ] backups
+[ ] scaling plan
+
+Security:
+[ ] OWASP Top 10:2025 review
+[ ] OWASP API Top 10 review
+[ ] dependency scanning
+[ ] container scanning
+[ ] SAST
+[ ] DAST
+[ ] penetration-test checklist
+[ ] incident response procedure
+
+UX:
+[ ] responsive
+[ ] accessible
+[ ] loading states
+[ ] empty states
+[ ] error states
+[ ] keyboard navigation
+[ ] useful 3D
+[ ] no excessive animation
+
+DEMO:
+[ ] demo tenant
+[ ] public-safe dataset
+[ ] live replay
+[ ] anomaly
+[ ] investigation
+[ ] recommendation
+[ ] simulated action
+[ ] measurable outcome
+
+END-TO-END GOLDEN PATH
+======================
+A new user:
+1. Opens SentinelIQ.
+2. Sees product explanation.
+3. Registers.
+4. Verifies email.
+5. Logs in securely.
+6. Creates organization.
+7. Enters onboarding.
+8. Loads demo dataset or uploads a permitted file.
+9. File goes to secure storage.
+10. Ingestion job starts.
+11. Worker validates and profiles file.
+12. Data-quality report appears.
+13. Data is normalized into tenant-scoped tables.
+14. Control Tower becomes populated.
+15. ML engine establishes baselines.
+16. Anomaly detector begins monitoring.
+17. User opens AI Analyst.
+18. User asks a business question.
+19. AI planner chooses tools.
+20. SQL executes through read-only safe path.
+21. Analytics run.
+22. Evidence is collected.
+23. Critic validates.
+24. AI returns answer + evidence + confidence.
+25. A business anomaly appears.
+26. Incident is created.
+27. Investigation automatically starts.
+28. Root-cause candidates are ranked.
+29. Recommendation is generated.
+30. User opens Decision Center.
+31. User approves simulated action.
+32. Action is executed through controlled service.
+33. Outcome measurement begins.
+34. Outcome is compared to baseline.
+35. Incident resolves.
+36. Audit trail contains the entire lifecycle.
+37. Admin can see system health without seeing unauthorized tenant data.
+38. Security logs capture sensitive events.
+39. AI evaluation records whether the conclusion was correct.
+40. The same architecture can be deployed to production.
+
+SUCCESS CRITERION
+=================
+The finished project should let an interviewer experience:
+
+“Upload data -> see quality -> monitor business -> ask AI -> receive evidence-backed analysis -> watch an anomaly appear -> inspect autonomous investigation -> approve a recommendation -> simulate an action -> measure outcome -> inspect audit/security/system telemetry.”
+
+That single journey should demonstrate:
+Data Analytics
+Data Engineering
+SQL
+Statistics
+Machine Learning
+AI Agents
+LLM tool use
+Software Engineering
+Backend
+Frontend
+Cloud
+Cybersecurity
+Distributed systems
+Observability
+Multi-tenancy
+Product design
+
+REFERENCE SOURCES
+=================
+OWASP Top 10:2025:
+https://owasp.org/Top10/2025/
+
+OWASP API Security Top 10:
+https://owasp.org/API-Security/editions/2023/en/0x11-t10/
+
+OWASP API Security Project:
+https://owasp.org/www-project-api-security/
+
+These references should be consulted when implementing and reviewing security controls. The current OWASP web application baseline is Top 10:2025, and the API-specific baseline remains the OWASP API Security Top 10 2023 release. 

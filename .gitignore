@@ -1,0 +1,76 @@
+# === Python ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+*.whl
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# === Node.js ===
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+
+# === Environment ===
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+
+# === Docker ===
+docker-compose.override.yml
+
+# === IDE ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# === Logs ===
+*.log
+logs/
+
+# === OS ===
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# === Secrets ===
+*.pem
+*.key
+*.crt
+*.p12
+
+# === Data ===
+data/uploads/
+data/tmp/
+
+# === Alembic ===
+alembic/versions/__pycache__/
+
+# === Model artifacts ===
+*.onnx
+*.pt
+*.bin
+*.safetensors
